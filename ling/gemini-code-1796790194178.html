@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LINGORA — IELTS & CEFR Telegram Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            lingora: {
+              primary: '#E53935',
+              primaryDark: '#B71C1C',
+              bg: '#F8F8F8',
+              surface: '#FFFFFF',
+              text: '#202020',
+              success: '#22C55E',
+              successDark: '#15803D',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F8F8F8;
+      color: #202020;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    .dark body {
+      background-color: #121212;
+      color: #F3F4F6;
+    }
+    .btn-3d-red {
+      background-color: #E53935;
+      box-shadow: 0 4px 0 #B71C1C;
+      transition: transform 0.08s, box-shadow 0.08s;
+    }
+    .btn-3d-red:active {
+      transform: translateY(4px);
+      box-shadow: 0 0 0 #B71C1C;
+    }
+    .btn-3d-green {
+      background-color: #22C55E;
+      box-shadow: 0 4px 0 #15803D;
+      transition: transform 0.08s, box-shadow 0.08s;
+    }
+    .btn-3d-green:active {
+      transform: translateY(4px);
+      box-shadow: 0 0 0 #15803D;
+    }
+    .btn-3d-gray {
+      background-color: #E5E7EB;
+      box-shadow: 0 4px 0 #9CA3AF;
+    }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-lingora-bg text-lingora-text dark:bg-[#121212] dark:text-gray-100 min-h-screen pb-24">
+
+  <!-- TOP STATUS BAR -->
+  <header id="top-bar" class="sticky top-0 z-40 bg-white/95 dark:bg-[#1E1E1E]/95 backdrop-blur border-b border-gray-200 dark:border-gray-800 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-xl bg-lingora-primary text-white font-extrabold flex items-center justify-center text-lg shadow-sm">L</div>
+      <div>
+        <div class="font-extrabold text-sm tracking-tight leading-none">LINGORA</div>
+        <div id="header-goal-badge" class="text-[11px] font-semibold text-lingora-primary mt-0.5">IELTS 7.5 • B1</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3 text-xs font-bold">
+      <div class="flex items-center gap-1 bg-orange-50 dark:bg-orange-950/40 text-orange-600 px-2.5 py-1 rounded-full">
+        <span>🔥</span> <span id="stat-streak">7</span>
+      </div>
+      <div class="flex items-center gap-1 bg-amber-50 dark:bg-amber-950/40 text-amber-600 px-2.5 py-1 rounded-full">
+        <span>🪙</span> <span id="stat-coins">450</span>
+      </div>
+      <div class="flex items-center gap-1 bg-red-50 dark:bg-red-950/40 text-lingora-primary px-2.5 py-1 rounded-full">
+        <span>⚡</span> <span id="stat-xp">1240</span>
+      </div>
+      <button onclick="toggleDarkMode()" class="p-1.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300" title="Тема">
+        🌓
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main id="app-content" class="max-w-md mx-auto px-4 pt-4">
+    <!-- Dynamic Screens Rendered Here -->
+  </main>
+
+  <!-- MODAL OVERLAY (Lessons, Mock Exam, Anti-Cheat, Alerts) -->
+  <div id="modal-overlay" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+    <div id="modal-box" class="bg-white dark:bg-[#1E1E1E] w-full max-w-md rounded-3xl p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <!-- Dynamic Modal Content -->
+    </div>
+  </div>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav id="bottom-nav" class="fixed bottom-0 inset-x-0 z-40 bg-white dark:bg-[#1E1E1E] border-t border-gray-200 dark:border-gray-800 px-2 py-2">
+    <div class="max-w-md mx-auto grid grid-cols-6 gap-1 text-center">
+      <button onclick="navigate('learn')" data-nav="learn" class="nav-btn flex flex-col items-center py-1 rounded-xl text-lingora-primary font-bold">
+        <span class="text-lg">🗺️</span>
+        <span class="text-[10px] mt-0.5">Путь</span>
+      </button>
+      <button onclick="navigate('exams')" data-nav="exams" class="nav-btn flex flex-col items-center py-1 rounded-xl text-gray-500">
+        <span class="text-lg">🎓</span>
+        <span class="text-[10px] mt-0.5">IELTS/CEFR</span>
+      </button>
+      <button onclick="navigate('speaking')" data-nav="speaking" class="nav-btn flex flex-col items-center py-1 rounded-xl text-gray-500">
+        <span class="text-lg">🎙️</span>
+        <span class="text-[10px] mt-0.5">Speaking</span>
+      </button>
+      <button onclick="navigate('battle')" data-nav="battle" class="nav-btn flex flex-col items-center py-1 rounded-xl text-gray-500">
+        <span class="text-lg">⚔️</span>
+        <span class="text-[10px] mt-0.5">Battle</span>
+      </button>
+      <button onclick="navigate('store')" data-nav="store" class="nav-btn flex flex-col items-center py-1 rounded-xl text-gray-500">
+        <span class="text-lg">🎁</span>
+        <span class="text-[10px] mt-0.5">Награды</span>
+      </button>
+      <button onclick="navigate('profile')" data-nav="profile" class="nav-btn flex flex-col items-center py-1 rounded-xl text-gray-500">
+        <span class="text-lg">📊</span>
+        <span class="text-[10px] mt-0.5">Профиль</span>
+      </button>
+    </div>
+  </nav>
+
+<script>
+// ==========================================
+// 1. STATE & INITIALIZATION (TELEGRAM SDK)
+// ==========================================
+const tg = window.Telegram?.WebApp;
+if (tg) {
+  tg.ready();
+  tg.expand();
+}
+
+const DEFAULT_STATE = {
+  onboarded: false,
+  user: {
+    name: tg?.initDataUnsafe?.user?.first_name || 'Alex Student',
+    username: tg?.initDataUnsafe?.user?.username || '@alex_lingora',
+    goal: 'IELTS Academic',
+    level: 'B1',
+    target: 'Band 7.5',
+    dailyMins: 20,
+    xp: 1240,
+    coins: 450,
+    streak: 7,
+    league: 'Gold League'
+  },
+  skills: {
+    Reading: 72,
+    Listening: 68,
+    Writing: 60,
+    Speaking: 65,
+    Grammar: 78,
+    Vocabulary: 81
+  },
+  completedLessons: ['u1_l1', 'u1_l2'],
+  favoriteWords: ['ubiquitous', 'mitigate'],
+  examHistory: [
+    { id: 'ex_101', title: 'IELTS Academic Mock #1', status: 'COMPLETED', score: 'Band 6.5', date: '2026-12-05', reason: null }
+  ],
+  redemptions: [
+    { id: 'red_1', title: 'Скидка 20% на книги Oxford', cost: 200, status: 'DELIVERED', date: '2026-12-01' }
+  ],
+  dailyTasks: [
+    { id: 'dt1', title: 'Завершить 1 урок на карте', rewardXp: 20, rewardLc: 15, done: false },
+    { id: 'dt2', title: 'Изучить 5 слов в Vocabulary', rewardXp: 15, rewardLc: 10, done: true },
+    { id: 'dt3', title: 'Сыграть 1 матч в Word Battle', rewardXp: 30, rewardLc: 25, done: false }
+  ],
+  // Admin-editable content
+  units: [
+    {
+      id: 'unit_1',
+      level: 'B1',
+      title: 'Unit 1: Academic Foundations',
+      desc: 'Ключевая лексика и структуры для IELTS и CEFR B1',
+      lessons: [
+        {
+          id: 'u1_l1', title: 'Collocations', xp: 20, coins: 10, checkpoint: false,
+          questions: [
+            { type: 'mcq', q: 'Выберите правильное сочетание: "___ a significant impact"', options: ['make', 'do', 'create', 'put'], answer: 0 },
+            { type: 'gap', q: 'The government must ___ measures to reduce pollution.', options: ['take', 'make', 'give'], answer: 0 }
+          ]
+        },
+        {
+          id: 'u1_l2', title: 'Linking Words', xp: 20, coins: 10, checkpoint: false,
+          questions: [
+            { type: 'mcq', q: 'Какое слово выражает контраст в IELTS Writing Task 2?', options: ['Furthermore', 'Nevertheless', 'Consequently'], answer: 1 }
+          ]
+        },
+        {
+          id: 'u1_l3', title: 'Conditionals', xp: 25, coins: 15, checkpoint: false,
+          questions: [
+            { type: 'mcq', q: 'If renewable energy ___ cheaper, more countries would adopt it.', options: ['were', 'will be', 'is'], answer: 0 },
+            { type: 'mcq', q: 'Had they invested earlier, the crisis ___ avoided.', options: ['would have been', 'will be', 'was'], answer: 0 }
+          ]
+        },
+        {
+          id: 'u1_l4', title: 'Unit 1 Checkpoint', xp: 50, coins: 30, checkpoint: true,
+          questions: [
+            { type: 'mcq', q: 'Синоним слова "Deteriorate" (ухудшаться):', options: ['Worsen', 'Enhance', 'Fluctuate'], answer: 0 },
+            { type: 'mcq', q: 'Какой предлог используется: "Account ___ 40% of total exports"', options: ['for', 'to', 'with'], answer: 0 }
+          ]
+        }
+      ]
+    }
+  ],
+  vocabulary: [
+    { word: 'Ubiquitous', trans: '/juːˈbɪk.wɪ.təs/', ru: 'Вездесущий, повсеместный', level: 'C1', cat: 'IELTS Academic', ex: 'Smartphones have become ubiquitous in modern society.' },
+    { word: 'Mitigate', trans: '/ˈmɪt.ɪ.ɡeɪt/', ru: 'Смягчать, уменьшать (риск/вред)', level: 'B2', cat: 'IELTS Writing', ex: 'Planting trees helps mitigate the effects of climate change.' },
+    { word: 'Fluctuate', trans: '/ˈflʌk.tʃu.eɪt/', ru: 'Колебаться, меняться (о графиках)', level: 'B2', cat: 'Task 1 Graphs', ex: 'Oil prices fluctuated wildly throughout the decade.' },
+    { word: 'Substantial', trans: '/səbˈstæn.ʃəl/', ru: 'Существенный, значительный', level: 'B2', cat: 'Academic', ex: 'There was a substantial increase in renewable energy output.' }
+  ],
+  mockExams: [
+    {
+      id: 'ielts_ac_1',
+      title: 'IELTS Academic Mini-Mock',
+      type: 'IELTS Academic',
+      durationSec: 300,
+      questions: [
+        {
+          section: 'Reading (True / False / Not Given)',
+          passage: 'Recent urban studies indicate that vertical forests in Milan absorb approximately 30 tons of carbon dioxide annually while reducing surrounding summer temperatures by up to 2.5°C.',
+          q: 'Vertical forests in Milan completely eliminate the need for air conditioning.',
+          options: ['TRUE', 'FALSE', 'NOT GIVEN'],
+          answer: 2
+        },
+        {
+          section: 'Grammar & Lexical Resource',
+          passage: 'IELTS Writing Task 1 Academic Accuracy',
+          q: 'Between 2015 and 2025, the proportion of electric vehicles ___ threefold.',
+          options: ['rose', 'has risen', 'rising'],
+          answer: 0
+        },
+        {
+          section: 'Academic Vocabulary',
+          passage: 'IELTS Reading Comprehension',
+          q: 'The term "unprecedented" means:',
+          options: ['Never done or known before', 'Easily predictable', 'Carefully regulated'],
+          answer: 0
+        }
+      ]
+    },
+    {
+      id: 'cefr_b2_1',
+      title: 'CEFR B2 Upper-Intermediate Test',
+      type: 'CEFR B2',
+      durationSec: 240,
+      questions: [
+        {
+          section: 'Use of English',
+          passage: 'Complete the sentence with the most accurate structure.',
+          q: 'Not only ___ the deadline, but she also exceeded all quality benchmarks.',
+          options: ['did she meet', 'she met', 'she did meet'],
+          answer: 0
+        },
+        {
+          section: 'Vocabulary',
+          passage: 'Choose the best fit.',
+          q: 'The committee decided to ___ the proposal until further data is gathered.',
+          options: ['postpone', 'cancel out', 'refrain'],
+          answer: 0
+        }
+      ]
+    }
+  ],
+  rewards: [
+    { id: 'rw1', title: 'IELTS Band 9 Essay Book (PDF + Print)', cat: 'Books', cost: 400, stock: 12, icon: '📘', desc: 'Официальный сборник эссе с разбором критериев.' },
+    { id: 'rw2', title: 'Сертификат 500 ₽ на канцелярию', cat: 'Gift Cards', cost: 600, stock: 5, icon: '🎟️', desc: 'Промокод для покупки блокнотов и маркеров.' },
+    { id: 'rw3', title: 'Streak Freeze (Защита серии 3 дня)', cat: 'Virtual', cost: 150, stock: 99, icon: '🧊', desc: 'Сохраняет ваш Streak при пропуске одного дня.' },
+    { id: 'rw4', title: 'Фирменный блокнот LINGORA', cat: 'Stationery', cost: 850, stock: 4, icon: '📓', desc: 'Твёрдый переплёт, плотная бумага, доставка.' }
+  ],
+  battleQuestions: [
+    { q: 'Перевод: "Inevitable"', options: ['Неизбежный', 'Невидимый', 'Невероятный', 'Независимый'], answer: 0 },
+    { q: 'Синоним: "Abundant"', options: ['Scarce', 'Plentiful', 'Fragile', 'Hostile'], answer: 1 },
+    { q: 'Антоним: "Expand"', options: ['Contract', 'Extend', 'Enlarge', 'Emerge'], answer: 0 },
+    { q: 'Перевод: "Ambiguous"', options: ['Двусмысленный', 'Амбициозный', 'Очевидный', 'Устаревший'], answer: 0 },
+    { q: 'Фразовый глагол: "Put off"', options: ['Откладывать', 'Надевать', 'Тушить огонь', 'Мириться'], answer: 0 }
+  ]
+};
+
+let state = JSON.parse(localStorage.getItem('lingora_state_v1')) || DEFAULT_STATE;
+let currentTab = 'learn';
+
+function saveState() {
+  localStorage.setItem('lingora_state_v1', JSON.stringify(state));
+  updateHeader();
+}
+
+function updateHeader() {
+  document.getElementById('header-goal-badge').textContent = `${state.user.goal} • ${state.user.level}`;
+  document.getElementById('stat-streak').textContent = state.user.streak;
+  document.getElementById('stat-coins').textContent = state.user.coins;
+  document.getElementById('stat-xp').textContent = state.user.xp;
+}
+
+function toggleDarkMode() {
+  document.documentElement.classList.toggle('dark');
+}
+
+function showModal(html) {
+  const overlay = document.getElementById('modal-overlay');
+  document.getElementById('modal-box').innerHTML = html;
+  overlay.classList.remove('hidden');
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.add('hidden');
+}
+
+// ==========================================
+// 2. ONBOARDING & PLACEMENT TEST
+// ==========================================
+function renderOnboarding() {
+  document.getElementById('bottom-nav').classList.add('hidden');
+  document.getElementById('app-content').innerHTML = `
+    <div class="bg-white dark:bg-[#1E1E1E] rounded-3xl p-6 shadow-sm border border-gray-100 dark:border-gray-800 mt-4">
+      <div class="w-14 h-14 rounded-2xl bg-lingora-primary text-white text-2xl font-extrabold flex items-center justify-center mb-4 shadow-md">L</div>
+      <h1 class="text-2xl font-extrabold tracking-tight">Добро пожаловать в LINGORA</h1>
+      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Персональная подготовка к IELTS, CEFR (A1–C2) и свободный английский в Telegram.</p>
+
+      <div class="mt-5 space-y-4">
+        <div>
+          <label class="text-xs font-bold uppercase text-gray-400">1. Ваша главная цель</label>
+          <select id="ob-goal" class="mt-1 w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 font-semibold text-sm">
+            <option value="IELTS Academic">IELTS Academic</option>
+            <option value="IELTS General Training">IELTS General Training</option>
+            <option value="CEFR">Сертификация CEFR (A1–C2)</option>
+            <option value="General English">General English</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold uppercase text-gray-400">2. Текущий уровень</label>
+            <select id="ob-level" class="mt-1 w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 font-semibold text-sm">
+              <option value="A1">A1 — Beginner</option>
+              <option value="A2">A2 — Elementary</option>
+              <option value="B1" selected>B1 — Intermediate</option>
+              <option value="B2">B2 — Upper-Int</option>
+              <option value="C1">C1 — Advanced</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-bold uppercase text-gray-400">3. Целевой результат</label>
+            <select id="ob-target" class="mt-1 w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 font-semibold text-sm">
+              <option value="Band 6.5">IELTS Band 6.5</option>
+              <option value="Band 7.5" selected>IELTS Band 7.5</option>
+              <option value="Band 8.5">IELTS Band 8.5</option>
+              <option value="CEFR C1">CEFR C1</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-100 dark:border-red-900/40">
+          <div class="text-xs font-bold text-lingora-primary">⚡ Входной мини-тест (Placement Check)</div>
+          <p class="text-xs text-gray-600 dark:text-gray-300 mt-1">Выберите грамматически верный вариант:</p>
+          <p class="text-xs font-semibold mt-1 italic">"Scarcely ___ the report when the manager called."</p>
+          <div class="mt-2 space-y-1.5" id="ob-quiz">
+            <label class="flex items-center gap-2 text-xs font-medium cursor-pointer">
+              <input type="radio" name="obq" value="0"> I had finished
+            </label>
+            <label class="flex items-center gap-2 text-xs font-medium cursor-pointer">
+              <input type="radio" name="obq" value="1" checked> had I finished
+            </label>
+          </div>
+        </div>
+
+        <button onclick="completeOnboarding()" class="w-full py-3.5 rounded-2xl text-white font-bold text-sm btn-3d-red">
+          Создать индивидуальный план →
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function completeOnboarding() {
+  state.user.goal = document.getElementById('ob-goal').value;
+  state.user.level = document.getElementById('ob-level').value;
+  state.user.target = document.getElementById('ob-target').value;
+  const quizAns = document.querySelector('input[name="obq"]:checked')?.value;
+  if (quizAns === '1' && state.user.level === 'B1') {
+    state.user.level = 'B2'; // Автоматическая корректировка по результатам Placement Test
+  }
+  state.onboarded = true;
+  saveState();
+  document.getElementById('bottom-nav').classList.remove('hidden');
+  navigate('learn');
+}
+
+// ==========================================
+// 3. TAB 1: LEARNING PATH & VOCABULARY
+// ==========================================
+function renderLearnTab() {
+  const unit = state.units[0];
+  const offsets = ['translate-x-0', 'translate-x-8', 'translate-x-0', '-translate-x-8'];
+
+  let lessonsHtml = unit.lessons.map((lesson, idx) => {
+    const isCompleted = state.completedLessons.includes(lesson.id);
+    const prevCompleted = idx === 0 || state.completedLessons.includes(unit.lessons[idx - 1].id);
+    const isUnlocked = isCompleted || prevCompleted;
+    const isCurrent = isUnlocked && !isCompleted;
+
+    let btnStyle = 'btn-3d-gray text-gray-400 cursor-not-allowed';
+    let icon = '🔒';
+    if (isCompleted) {
+      btnStyle = 'btn-3d-green text-white';
+      icon = '✓';
+    } else if (isUnlocked) {
+      btnStyle = 'btn-3d-red text-white';
+      icon = lesson.checkpoint ? '🏆' : '★';
+    }
+
+    return `
+      <div class="flex flex-col items-center ${offsets[idx % offsets.length]}">
+        ${isCurrent ? `<span class="mb-1.5 px-3 py-0.5 bg-white dark:bg-gray-800 text-lingora-primary font-extrabold text-[11px] rounded-full shadow border border-red-100 animate-bounce">СТАРТ</span>` : ''}
+        <button ${!isUnlocked ? 'disabled' : ''} onclick="startLesson('${lesson.id}')" class="w-16 h-16 rounded-full flex items-center justify-center text-2xl font-bold ${btnStyle}">
+          ${icon}
+        </button>
+        <span class="mt-2 text-xs font-bold text-center max-w-[110px]">${lesson.title}</span>
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <!-- Daily Tasks Banner -->
+    <div class="bg-white dark:bg-[#1E1E1E] rounded-2xl p-4 shadow-xs border border-gray-100 dark:border-gray-800 mb-4">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-gray-400">Ежедневные задания</span>
+        <span class="text-xs font-bold text-lingora-primary">${state.dailyTasks.filter(t => t.done).length}/${state.dailyTasks.length}</span>
+      </div>
+      <div class="space-y-2">
+        ${state.dailyTasks.map(t => `
+          <div class="flex items-center justify-between text-xs p-2 rounded-xl ${t.done ? 'bg-green-50 dark:bg-green-950/30 line-through text-gray-400' : 'bg-gray-50 dark:bg-gray-800/60'}">
+            <span class="font-medium">${t.done ? '✅' : '⭕'} ${t.title}</span>
+            <span class="font-bold text-amber-600">+${t.rewardLc} LC</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <!-- CEFR Level Selector -->
+    <div class="flex gap-1.5 overflow-x-auto hide-scrollbar mb-4 pb-1">
+      ${['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map(lvl => `
+        <button onclick="selectLevel('${lvl}')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition ${state.user.level === lvl ? 'bg-lingora-primary text-white shadow-sm' : 'bg-white dark:bg-[#1E1E1E] text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-800'}">
+          ${lvl}
+        </button>
+      `).join('')}
+    </div>
+
+    <!-- Unit Header -->
+    <div class="bg-lingora-primary text-white rounded-2xl p-4 mb-6 shadow-md flex items-center justify-between">
+      <div>
+        <div class="text-[11px] font-bold uppercase opacity-80">Уровень ${state.user.level}</div>
+        <h2 class="text-base font-extrabold">${unit.title}</h2>
+        <p class="text-xs opacity-90 mt-0.5">${unit.desc}</p>
+      </div>
+      <button onclick="openVocabularyModal()" class="bg-white/20 hover:bg-white/30 px-3 py-2 rounded-xl text-xs font-bold backdrop-blur-xs">
+        📚 Словарь
+      </button>
+    </div>
+
+    <!-- Interactive Nodes Path -->
+    <div class="flex flex-col items-center space-y-6 py-2 mb-6">
+      ${lessonsHtml}
+    </div>
+  `;
+}
+
+function selectLevel(lvl) {
+  state.user.level = lvl;
+  saveState();
+  navigate('learn');
+}
+
+function startLesson(lessonId) {
+  const unit = state.units[0];
+  const lesson = unit.lessons.find(l => l.id === lessonId);
+  if (!lesson) return;
+
+  let qIndex = 0;
+  let correctCount = 0;
+
+  function renderQuestion() {
+    const q = lesson.questions[qIndex];
+    showModal(`
+      <div class="flex items-center justify-between mb-4">
+        <span class="text-xs font-extrabold text-lingora-primary">${lesson.title} (${qIndex + 1}/${lesson.questions.length})</span>
+        <button onclick="closeModal()" class="text-gray-400 font-bold text-lg">✕</button>
+      </div>
+      <div class="w-full bg-gray-200 dark:bg-gray-700 h-2 rounded-full mb-5">
+        <div class="bg-lingora-success h-2 rounded-full transition-all" style="width: ${((qIndex) / lesson.questions.length) * 100}%"></div>
+      </div>
+      <h3 class="text-base font-bold mb-4">${q.q}</h3>
+      <div class="space-y-2.5">
+        ${q.options.map((opt, i) => `
+          <button onclick="answerLessonQ(${i})" class="w-full text-left p-3.5 rounded-2xl border-2 border-gray-200 dark:border-gray-700 hover:border-lingora-primary font-semibold text-sm transition">
+            ${opt}
+          </button>
+        `).join('')}
+      </div>
+    `);
+  }
+
+  window.answerLessonQ = (chosen) => {
+    const q = lesson.questions[qIndex];
+    if (chosen === q.answer) correctCount++;
+    qIndex++;
+    if (qIndex < lesson.questions.length) {
+      renderQuestion();
+    } else {
+      // Finish Lesson
+      if (!state.completedLessons.includes(lesson.id)) {
+        state.completedLessons.push(lesson.id);
+      }
+      state.user.xp += lesson.xp;
+      state.user.coins += lesson.coins;
+      const dt1 = state.dailyTasks.find(t => t.id === 'dt1');
+      if (dt1 && !dt1.done) {
+        dt1.done = true;
+        state.user.xp += dt1.rewardXp;
+        state.user.coins += dt1.rewardLc;
+      }
+      saveState();
+      showModal(`
+        <div class="text-center py-4">
+          <div class="text-5xl mb-3">🎉</div>
+          <h3 class="text-xl font-extrabold">Урок пройден!</h3>
+          <p class="text-sm text-gray-500 mt-1">Правильных ответов: ${correctCount} из ${lesson.questions.length}</p>
+          <div class="flex justify-center gap-4 my-5">
+            <div class="bg-red-50 dark:bg-red-950/40 px-4 py-2 rounded-2xl font-extrabold text-lingora-primary">+${lesson.xp} XP</div>
+            <div class="bg-amber-50 dark:bg-amber-950/40 px-4 py-2 rounded-2xl font-extrabold text-amber-600">+${lesson.coins} LC</div>
+          </div>
+          <button onclick="closeModal(); navigate('learn');" class="w-full py-3.5 rounded-2xl text-white font-bold btn-3d-green">Продолжить</button>
+        </div>
+      `);
+    }
+  };
+
+  renderQuestion();
+}
+
+function openVocabularyModal() {
+  showModal(`
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-lg font-extrabold">📚 Academic & IELTS Vocabulary</h3>
+      <button onclick="closeModal()" class="text-gray-400 font-bold text-lg">✕</button>
+    </div>
+    <div class="space-y-3">
+      ${state.vocabulary.map(v => `
+        <div class="p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="font-extrabold text-base text-lingora-primary">${v.word}</span>
+              <span class="text-xs text-gray-400 ml-1.5">${v.trans}</span>
+            </div>
+            <button onclick="speakText('${v.word}')" class="px-2.5 py-1 bg-white dark:bg-gray-700 rounded-lg text-xs font-bold shadow-xs">🔊 Слушать</button>
+          </div>
+          <div class="text-xs font-bold mt-1">${v.ru} <span class="ml-2 px-1.5 py-0.5 bg-red-100 text-lingora-primary rounded text-[10px]">${v.level}</span></div>
+          <p class="text-xs text-gray-500 dark:text-gray-400 italic mt-1.5">"${v.ex}"</p>
+        </div>
+      `).join('')}
+    </div>
+  `);
+}
+
+function speakText(text) {
+  if ('speechSynthesis' in window) {
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'en-US';
+    speechSynthesis.speak(utter);
+  }
+}
+
+// ==========================================
+// 4. TAB 2: MOCK EXAMS + ANTI-CHEATING SYSTEM
+// ==========================================
+let activeExamTimer = null;
+let examViolationHandler = null;
+
+function renderExamsTab() {
+  return `
+    <div class="mb-4">
+      <h2 class="text-xl font-extrabold">IELTS & CEFR Mock Exams</h2>
+      <p class="text-xs text-gray-500 mt-0.5">Реалистичный режим с таймером и контролем фокуса (Anti-Cheating).</p>
+    </div>
+
+    <!-- Anti-Cheating Notice -->
+    <div class="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 mb-4 text-xs">
+      <div class="font-extrabold text-amber-800 dark:text-amber-400">🛡️ Правила экзаменационной среды:</div>
+      <p class="text-amber-700 dark:text-amber-300 mt-1">1-е сворачивание вкладки — предупреждение. 2-е нарушение — автоматическая дисквалификация (0 баллов).</p>
+    </div>
+
+    <div class="space-y-3 mb-6">
+      ${state.mockExams.map(ex => `
+        <div class="bg-white dark:bg-[#1E1E1E] rounded-2xl p-4 shadow-xs border border-gray-100 dark:border-gray-800">
+          <div class="flex justify-between items-start">
+            <div>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-red-50 text-lingora-primary">${ex.type}</span>
+              <h3 class="font-extrabold text-base mt-1">${ex.title}</h3>
+              <p class="text-xs text-gray-400 mt-0.5">⏱️ ${Math.floor(ex.durationSec / 60)} мин • ${ex.questions.length} секций</p>
+            </div>
+            <button onclick="launchMockExam('${ex.id}')" class="px-4 py-2.5 rounded-xl text-white font-bold text-xs btn-3d-red">
+              Начать
+            </button>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+
+    <h3 class="text-sm font-extrabold uppercase text-gray-400 mb-2">История экзаменов</h3>
+    <div class="space-y-2">
+      ${state.examHistory.map(h => `
+        <div class="bg-white dark:bg-[#1E1E1E] p-3.5 rounded-2xl border border-gray-100 dark:border-gray-800 flex items-center justify-between text-xs">
+          <div>
+            <div class="font-bold">${h.title}</div>
+            <div class="text-gray-400 mt-0.5">${h.date}${h.reason ? `• <span class="text-red-500">${h.reason}</span>` : ''}</div>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg font-extrabold ${h.status === 'DISQUALIFIED' ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-700'}">
+            ${h.status === 'DISQUALIFIED' ? 'DISQUALIFIED (0)' : h.score}
+          </span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function launchMockExam(examId) {
+  const exam = state.mockExams.find(e => e.id === examId);
+  if (!exam) return;
+
+  let timeLeft = exam.durationSec;
+  let currentQ = 0;
+  let userAnswers = {};
+  let violations = 0;
+  let isFinished = false;
+
+  function cleanupExam() {
+    isFinished = true;
+    clearInterval(activeExamTimer);
+    if (examViolationHandler) {
+      document.removeEventListener('visibilitychange', examViolationHandler);
+    }
+  }
+
+  // Anti-cheating visibility listener
+  examViolationHandler = () => {
+    if (document.hidden && !isFinished) {
+      violations++;
+      if (violations === 1) {
+        alert('⚠️ ПРЕДУПРЕЖДЕНИЕ (1/2): Вы покинули экран экзамена! Повторное переключение вкладки приведёт к дисквалификации.');
+      } else if (violations >= 2) {
+        cleanupExam();
+        state.examHistory.unshift({
+          id: 'ex_' + Date.now(),
+          title: exam.title,
+          status: 'DISQUALIFIED',
+          score: '0',
+          date: new Date().toISOString().slice(0, 10),
+          reason: 'По
